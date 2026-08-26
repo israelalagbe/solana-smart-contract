@@ -1,0 +1,12 @@
+{
+  "name": "solana-smart-contract",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "cli": "node src/cli.js",
+    "web": "node src/server.js"
+  },
+  "dependencies": {
+    "@solana/web3.js": "^1.98.0"
+  }
+}

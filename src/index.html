@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Solana accounts</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 3rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.3rem; margin-bottom: .2rem; }
+  .rpc { color: #888; font-size: .85rem; margin-bottom: 2rem; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
+  th, td { text-align: left; padding: .5rem .4rem; border-bottom: 1px solid #8883; }
+  td.addr { font-family: ui-monospace, monospace; font-size: .8rem; }
+  td.bal { text-align: right; white-space: nowrap; }
+  form { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .8rem; }
+  input, button { font: inherit; padding: .4rem .6rem; border: 1px solid #8886; border-radius: 4px; background: transparent; color: inherit; }
+  input { flex: 1; min-width: 6rem; }
+  button { cursor: pointer; }
+  #log { font-family: ui-monospace, monospace; font-size: .8rem; white-space: pre-wrap; word-break: break-all; color: #888; }
+</style>
+
+<h1>Solana accounts</h1>
+<div class="rpc">{{RPC_URL}}</div>
+
+<table><tbody id="rows"></tbody></table>
+
+<form id="create"><input name="name" placeholder="new account name" required><button>Create</button></form>
+<form id="deposit"><input name="name" placeholder="account" required><input name="amount" placeholder="SOL" required><button>Deposit</button></form>
+<form id="transfer"><input name="from" placeholder="from" required><input name="to" placeholder="to address" required><input name="amount" placeholder="SOL" required><button>Transfer</button></form>
+
+<div id="log"></div>
+
+<script>
+  const log = (msg) => { document.getElementById('log').textContent = msg }
+
+  const call = async (path, body) => {
+    const res = await fetch('/api/' + path, { method: 'POST', body: JSON.stringify(body) })
+    const data = await res.json()
+    if (data.error) throw new Error(data.error)
+    return data
+  }
+
+  async function refresh () {
+    const accounts = await call('accounts', {})
+    document.getElementById('rows').innerHTML = accounts.length
+      ? accounts.map(a => `<tr><td>${a.name}</td><td class="addr">${a.address}</td><td class="bal">${a.balance} SOL</td></tr>`).join('')
+      : '<tr><td colspan="3">No accounts yet.</td></tr>'
+  }
+
+  for (const id of ['create', 'deposit', 'transfer']) {
+    document.getElementById(id).onsubmit = async (e) => {
+      e.preventDefault()
+      log(id + '...')
+      try {
+        const body = Object.fromEntries(new FormData(e.target))
+        const result = await call(id, body)
+        log(Object.entries(result).map(([k, v]) => k + ': ' + v).join('\n'))
+        e.target.reset()
+        await refresh()
+      } catch (err) { log('Error: ' + err.message) }
+    }
+  }
+
+  refresh()
+</script>

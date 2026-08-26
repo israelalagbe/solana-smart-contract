@@ -62,56 +62,25 @@ RPC_URL=https://api.devnet.solana.com npm run cli
 
 ## Running a local validator
 
-When `RPC_URL` points at `http://127.0.0.1:8899`, that address is only an
-address. A local cluster is a process on your machine, and until you start one
-nothing is listening there — every request fails with `fetch failed`, and the app
-warns that the endpoint is not a Solana RPC.
-
-So a local `RPC_URL` means running the validator yourself, in its own terminal,
-for as long as you want the app to work:
+A local `RPC_URL` is only an address — nothing is listening there until you start
+a cluster yourself. Leave this running in its own terminal:
 
 ```bash
 solana-test-validator --rpc-port 8899 --limit-ledger-size 10000
 ```
 
-That gives you a private one-node cluster with an unlimited faucet and no rate
-limits. It is a chain of its own — its own genesis, no peers, no history — so
-every account starts empty and everything you do stays on this machine.
+You get a private one-node chain with an unlimited faucet, isolated from every
+other network.
 
-### `--limit-ledger-size`
+| Flag | Why |
+|---|---|
+| `--limit-ledger-size` | Effectively required. The validator writes a block every ~400ms even when idle, so `test-ledger/` grows ~5 GB/hour without it. |
+| `--reset` | Optional. State persists across restarts; this wipes it and zeroes every balance. Keypairs in `keys/` are files and always survive. |
 
-Not optional in practice. The validator produces a block roughly every 400ms and
-writes a vote transaction into each one, so `test-ledger/` grows by about 5 GB per
-hour **with no activity at all**. The flag caps how many shreds are retained.
-
-### `--reset`
-
-State lives in `test-ledger/`, so restarting resumes where you left off and funded
-accounts keep their SOL. Add `--reset` to discard it and start from a fresh
-genesis — useful for a clean test run, but it zeroes every balance:
-
-```bash
-solana-test-validator --rpc-port 8899 --limit-ledger-size 10000 --reset
-```
-
-Keypairs in `keys/` survive a reset either way — they are local files. Only their
-on-chain balances go, which is why an account can read `0` after a reset.
-
-### If port 8899 is already taken
-
-Two things go wrong at once and neither says so plainly: the validator hangs on
-`Initializing...` rather than reporting the conflict, and this app talks to
-whatever *is* on the port. Requests then fail with that process's error instead
-of a Solana one — a 404, an HTML page, or similar. Both the CLI and the web page
-check the endpoint on startup and warn when it isn't a Solana RPC, but the fix is
-to find the conflict:
-
-```bash
-lsof -nP -iTCP:8899 -sTCP:LISTEN
-```
-
-Then either stop that process, or move **both** the validator and `RPC_URL` to a
-free port — they have to agree, or you are back to an empty address:
+**If port 8899 is taken**, the validator hangs on `Initializing...` and the app
+talks to whatever *is* there — you get that process's error, not a Solana one.
+Find it with `lsof -nP -iTCP:8899 -sTCP:LISTEN`, then either stop it or move
+**both** sides to a free port:
 
 ```bash
 solana-test-validator --rpc-port 8999 --limit-ledger-size 10000

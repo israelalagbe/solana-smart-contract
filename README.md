@@ -28,10 +28,20 @@ RPC_URL=https://api.devnet.solana.com npm run cli
 ## Running a local validator
 
 ```bash
+solana-test-validator --rpc-port 8899
+```
+
+The validator keeps its state in `test-ledger/`, so restarting resumes where you
+left off and funded accounts keep their SOL. Add `--reset` to discard that and
+start from a fresh genesis — useful for a clean test run, or when the ledger has
+grown large (it reaches gigabytes over time), but it zeroes every balance:
+
+```bash
 solana-test-validator --rpc-port 8899 --reset
 ```
 
-`--reset` starts from a clean ledger.
+Keypairs in `keys/` survive a reset either way — they are local files. Only their
+on-chain balances go, which is why an account can read `0` after a reset.
 
 **If port 8899 is already taken**, two things go wrong at once and neither says
 so plainly: the validator hangs on `Initializing...` rather than reporting the
@@ -48,7 +58,7 @@ Then either stop that process, or move both the validator and `RPC_URL` to a
 free port:
 
 ```bash
-solana-test-validator --rpc-port 8999 --reset
+solana-test-validator --rpc-port 8999
 # .env
 RPC_URL=http://127.0.0.1:8999
 ```

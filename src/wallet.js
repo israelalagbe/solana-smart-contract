@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, unlinkSync } from 'node:fs'
 import { Keypair } from '@solana/web3.js'
 
 const DIR = 'keys'
@@ -14,6 +14,17 @@ export function createAccount (name) {
 export function loadAccount (name) {
   const bytes = JSON.parse(readFileSync(`${DIR}/${name}.json`, 'utf8'))
   return Keypair.fromSecretKey(Uint8Array.from(bytes))
+}
+
+// Deletes the keypair file. Irreversible: without it the account's funds are
+// unreachable, since the private key exists nowhere else.
+export function deleteAccount (name) {
+  try {
+    unlinkSync(`${DIR}/${name}.json`)
+  } catch (err) {
+    if (err.code === 'ENOENT') throw new Error(`No account named "${name}"`)
+    throw err
+  }
 }
 
 export function listAccounts () {

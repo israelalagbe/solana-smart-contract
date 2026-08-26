@@ -82,6 +82,8 @@ Both support the same four actions:
 | Balances | Reads each account's balance from the cluster |
 | Deposit | Requests SOL from the cluster faucet — local and devnet only |
 | Transfer | Sends SOL from one account to any address |
+| History | Per-account transaction list with amounts, fees and status (web only) |
+| Delete | Removes the keypair file — irreversible (web only) |
 
 Withdrawing is a transfer to an address outside `keys/`, so it uses the same path.
 

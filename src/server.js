@@ -1,8 +1,8 @@
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { PORT, RPC_URL } from './config.js'
-import { createAccount, listAccounts, loadAccount } from './wallet.js'
-import { checkEndpoint, getBalance, deposit, transfer } from './actions.js'
+import { createAccount, deleteAccount, listAccounts, loadAccount } from './wallet.js'
+import { checkEndpoint, getBalance, getTransactions, deposit, transfer } from './actions.js'
 
 const page = readFileSync(new URL('./index.html', import.meta.url), 'utf8')
 
@@ -28,6 +28,13 @@ const api = {
   },
   async balance ({ address }) {
     return { address, balance: await getBalance(address) }
+  },
+  async delete ({ name }) {
+    deleteAccount(name)
+    return { deleted: name }
+  },
+  async transactions ({ address, limit }) {
+    return getTransactions(address, Number(limit) || 15)
   },
   async deposit ({ name, amount }) {
     return { signature: await deposit(name, amount) }

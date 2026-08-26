@@ -36,6 +36,45 @@ export async function getBalance (address) {
   return toSol(await connection.getBalance(new PublicKey(address)))
 }
 
+// Recent transactions touching `address`, newest first.
+//
+// The net change is read from the transaction's own pre/post balance snapshot
+// rather than inferred from the instructions, so it stays correct for any
+// transaction shape. For the fee payer that change already includes the fee,
+// which is reported separately.
+export async function getTransactions (address, limit = 15) {
+  const key = new PublicKey(address)
+  const signatures = await connection.getSignaturesForAddress(key, { limit })
+  if (signatures.length === 0) return []
+
+  const parsed = await connection.getParsedTransactions(
+    signatures.map((s) => s.signature),
+    { maxSupportedTransactionVersion: 0 }
+  )
+
+  return signatures.map((sig, i) => {
+    const tx = parsed[i]
+    const keys = tx?.transaction.message.accountKeys ?? []
+    const index = keys.findIndex((k) => k.pubkey.toBase58() === address)
+    const meta = tx?.meta
+
+    const change = meta && index >= 0
+      ? toSol(meta.postBalances[index] - meta.preBalances[index])
+      : null
+
+    return {
+      signature: sig.signature,
+      slot: sig.slot,
+      time: sig.blockTime ? new Date(sig.blockTime * 1000).toISOString() : null,
+      change,
+      fee: meta ? toSol(meta.fee) : null,
+      // Only the fee payer is charged, so the fee is theirs alone.
+      paidFee: index === 0,
+      failed: Boolean(sig.err ?? meta?.err)
+    }
+  })
+}
+
 // Deposit = request SOL from the cluster faucet. Works on localnet and, subject
 // to a rate limit, on devnet. Never on mainnet.
 export async function deposit (name, sol) {

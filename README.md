@@ -28,28 +28,24 @@ RPC_URL=https://api.devnet.solana.com npm run cli
 ## Running a local validator
 
 ```bash
-solana-test-validator --rpc-port 8899
+solana-test-validator --rpc-port 8899 --limit-ledger-size 10000
 ```
 
-The validator keeps its state in `test-ledger/`, so restarting resumes where you
-left off and funded accounts keep their SOL. Add `--reset` to discard that and
-start from a fresh genesis — useful for a clean test run, or when the ledger has
-grown large (it reaches gigabytes over time), but it zeroes every balance:
+`--limit-ledger-size` is not optional in practice. The validator produces a block
+roughly every 400ms and writes a vote transaction into each one, so `test-ledger/`
+grows by about 5 GB per hour **with no activity at all**. The flag caps how many
+shreds are retained; without it the directory reaches gigabytes within the hour.
+
+State lives in `test-ledger/`, so restarting resumes where you left off and funded
+accounts keep their SOL. Add `--reset` to discard it and start from a fresh
+genesis — useful for a clean test run, but it zeroes every balance:
 
 ```bash
-solana-test-validator --rpc-port 8899 --reset
+solana-test-validator --rpc-port 8899 --limit-ledger-size 10000 --reset
 ```
 
 Keypairs in `keys/` survive a reset either way — they are local files. Only their
 on-chain balances go, which is why an account can read `0` after a reset.
-
-The ledger grows even when you are doing nothing: the validator produces a block
-roughly every 400ms and writes one vote transaction into each, which works out
-around 5 GB per hour. Cap it, or stop the validator when you are not using it:
-
-```bash
-solana-test-validator --rpc-port 8899 --limit-ledger-size 10000
-```
 
 **If port 8899 is already taken**, two things go wrong at once and neither says
 so plainly: the validator hangs on `Initializing...` rather than reporting the
@@ -66,7 +62,7 @@ Then either stop that process, or move both the validator and `RPC_URL` to a
 free port:
 
 ```bash
-solana-test-validator --rpc-port 8999
+solana-test-validator --rpc-port 8999 --limit-ledger-size 10000
 # .env
 RPC_URL=http://127.0.0.1:8999
 ```

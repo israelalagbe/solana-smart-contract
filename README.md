@@ -3,6 +3,8 @@
 Create Solana accounts, fund them, and move SOL between them — from an interactive
 CLI or a small web page. Built on [`@solana/web3.js`](https://solana-labs.github.io/solana-web3.js/).
 
+![The web interface: action buttons, an open Create account panel, and the accounts table with an expanded transaction history](docs/screenshot.png)
+
 ## Setup
 
 ```bash

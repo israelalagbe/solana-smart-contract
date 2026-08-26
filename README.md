@@ -62,30 +62,21 @@ RPC_URL=https://api.devnet.solana.com npm run cli
 
 ## Running a local validator
 
-`RPC_URL` names a Solana cluster, and every action in this app — balances,
-airdrops, transfers — is a request to it. **Nothing works unless something is
-actually listening at that address.**
+When `RPC_URL` points at `http://127.0.0.1:8899`, that address is only an
+address. A local cluster is a process on your machine, and until you start one
+nothing is listening there — every request fails with `fetch failed`, and the app
+warns that the endpoint is not a Solana RPC.
 
-For devnet that something is Solana's own infrastructure, already running:
-
-```bash
-RPC_URL=https://api.devnet.solana.com
-```
-
-For `http://127.0.0.1:8899` there is no such infrastructure. A local cluster is
-just a process on your machine, and if you haven't started one, the address is
-empty — requests fail with `fetch failed` and the app warns that the endpoint is
-not a Solana RPC. So a local `RPC_URL` means running the validator yourself, in
-its own terminal, for as long as you want the app to work:
+So a local `RPC_URL` means running the validator yourself, in its own terminal,
+for as long as you want the app to work:
 
 ```bash
 solana-test-validator --rpc-port 8899 --limit-ledger-size 10000
 ```
 
 That gives you a private one-node cluster with an unlimited faucet and no rate
-limits — the reason to prefer it over devnet for everyday work. It is also
-completely isolated: its own genesis, no peers, and no knowledge of devnet or
-mainnet, so an account funded there shows `0` here even with the same keypair.
+limits. It is a chain of its own — its own genesis, no peers, no history — so
+every account starts empty and everything you do stays on this machine.
 
 ### `--limit-ledger-size`
 

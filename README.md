@@ -62,14 +62,38 @@ RPC_URL=https://api.devnet.solana.com npm run cli
 
 ## Running a local validator
 
+`RPC_URL` names a Solana cluster, and every action in this app — balances,
+airdrops, transfers — is a request to it. **Nothing works unless something is
+actually listening at that address.**
+
+For devnet that something is Solana's own infrastructure, already running:
+
+```bash
+RPC_URL=https://api.devnet.solana.com
+```
+
+For `http://127.0.0.1:8899` there is no such infrastructure. A local cluster is
+just a process on your machine, and if you haven't started one, the address is
+empty — requests fail with `fetch failed` and the app warns that the endpoint is
+not a Solana RPC. So a local `RPC_URL` means running the validator yourself, in
+its own terminal, for as long as you want the app to work:
+
 ```bash
 solana-test-validator --rpc-port 8899 --limit-ledger-size 10000
 ```
 
-`--limit-ledger-size` is not optional in practice. The validator produces a block
-roughly every 400ms and writes a vote transaction into each one, so `test-ledger/`
-grows by about 5 GB per hour **with no activity at all**. The flag caps how many
-shreds are retained; without it the directory reaches gigabytes within the hour.
+That gives you a private one-node cluster with an unlimited faucet and no rate
+limits — the reason to prefer it over devnet for everyday work. It is also
+completely isolated: its own genesis, no peers, and no knowledge of devnet or
+mainnet, so an account funded there shows `0` here even with the same keypair.
+
+### `--limit-ledger-size`
+
+Not optional in practice. The validator produces a block roughly every 400ms and
+writes a vote transaction into each one, so `test-ledger/` grows by about 5 GB per
+hour **with no activity at all**. The flag caps how many shreds are retained.
+
+### `--reset`
 
 State lives in `test-ledger/`, so restarting resumes where you left off and funded
 accounts keep their SOL. Add `--reset` to discard it and start from a fresh
@@ -82,19 +106,21 @@ solana-test-validator --rpc-port 8899 --limit-ledger-size 10000 --reset
 Keypairs in `keys/` survive a reset either way — they are local files. Only their
 on-chain balances go, which is why an account can read `0` after a reset.
 
-**If port 8899 is already taken**, two things go wrong at once and neither says
-so plainly: the validator hangs on `Initializing...` rather than reporting the
-conflict, and this app talks to whatever *is* on the port. Requests then fail
-with that process's error instead of a Solana one — a 404, an HTML page, or
-similar. Both the CLI and the web page check the endpoint on startup and warn
-when it isn't a Solana RPC, but the fix is to find the conflict:
+### If port 8899 is already taken
+
+Two things go wrong at once and neither says so plainly: the validator hangs on
+`Initializing...` rather than reporting the conflict, and this app talks to
+whatever *is* on the port. Requests then fail with that process's error instead
+of a Solana one — a 404, an HTML page, or similar. Both the CLI and the web page
+check the endpoint on startup and warn when it isn't a Solana RPC, but the fix is
+to find the conflict:
 
 ```bash
 lsof -nP -iTCP:8899 -sTCP:LISTEN
 ```
 
-Then either stop that process, or move both the validator and `RPC_URL` to a
-free port:
+Then either stop that process, or move **both** the validator and `RPC_URL` to a
+free port — they have to agree, or you are back to an empty address:
 
 ```bash
 solana-test-validator --rpc-port 8999 --limit-ledger-size 10000

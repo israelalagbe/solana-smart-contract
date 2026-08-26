@@ -43,6 +43,14 @@ solana-test-validator --rpc-port 8899 --reset
 Keypairs in `keys/` survive a reset either way — they are local files. Only their
 on-chain balances go, which is why an account can read `0` after a reset.
 
+The ledger grows even when you are doing nothing: the validator produces a block
+roughly every 400ms and writes one vote transaction into each, which works out
+around 5 GB per hour. Cap it, or stop the validator when you are not using it:
+
+```bash
+solana-test-validator --rpc-port 8899 --limit-ledger-size 10000
+```
+
 **If port 8899 is already taken**, two things go wrong at once and neither says
 so plainly: the validator hangs on `Initializing...` rather than reporting the
 conflict, and this app talks to whatever *is* on the port. Requests then fail

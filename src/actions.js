@@ -1,5 +1,5 @@
 import { PublicKey, SystemProgram, Transaction } from '@solana/web3.js'
-import { connection, toLamports, toSol } from './config.js'
+import { connection, RPC_URL, toLamports, toSol } from './config.js'
 import { loadAccount } from './wallet.js'
 
 // Confirm by polling over HTTP rather than a websocket subscription, so this
@@ -16,6 +16,20 @@ async function confirm (signature, timeoutMs = 30_000) {
     await new Promise((resolve) => setTimeout(resolve, 500))
   }
   throw new Error(`Timed out confirming ${signature}`)
+}
+
+// Fails fast with a readable message when RPC_URL points at something that
+// isn't a Solana validator — a stale process on the port answers with its own
+// 404 or HTML, which otherwise surfaces as an unrelated-looking error.
+export async function checkEndpoint () {
+  try {
+    await connection.getVersion()
+  } catch (err) {
+    throw new Error(
+      `${RPC_URL} is not a Solana RPC endpoint. Is a validator running there? ` +
+      `(${err.message.split('\n')[0]})`
+    )
+  }
 }
 
 export async function getBalance (address) {

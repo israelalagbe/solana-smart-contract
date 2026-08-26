@@ -1,7 +1,7 @@
 import { createInterface } from 'node:readline'
 import { RPC_URL } from './config.js'
 import { createAccount, listAccounts, loadAccount } from './wallet.js'
-import { getBalance, deposit, transfer } from './actions.js'
+import { checkEndpoint, getBalance, deposit, transfer } from './actions.js'
 
 const rl = createInterface({ input: process.stdin, output: process.stdout })
 
@@ -72,6 +72,12 @@ const actions = {
 }
 
 console.log(`\nSolana account manager — ${RPC_URL}`)
+
+try {
+  await checkEndpoint()
+} catch (err) {
+  console.warn(`\nWarning: ${err.message}`)
+}
 
 while (true) {
   console.log('\n  1. Create account   2. Balances   3. Deposit   4. Transfer   q. Quit')

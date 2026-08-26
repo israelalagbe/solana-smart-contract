@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { PORT, RPC_URL } from './config.js'
 import { createAccount, listAccounts, loadAccount } from './wallet.js'
-import { getBalance, deposit, transfer } from './actions.js'
+import { checkEndpoint, getBalance, deposit, transfer } from './actions.js'
 
 const page = readFileSync(new URL('./index.html', import.meta.url), 'utf8')
 
@@ -11,8 +11,17 @@ const api = {
     const names = listAccounts()
     return Promise.all(names.map(async (name) => {
       const address = loadAccount(name).publicKey.toBase58()
-      return { name, address, balance: await getBalance(address) }
+      try {
+        return { name, address, balance: await getBalance(address) }
+      } catch {
+        // Keep listing the account; only its balance is unavailable.
+        return { name, address, balance: null }
+      }
     }))
+  },
+  async health () {
+    await checkEndpoint()
+    return { ok: true, rpc: RPC_URL }
   },
   async create ({ name }) {
     return { address: createAccount(name).publicKey.toBase58() }
@@ -49,6 +58,11 @@ createServer(async (req, res) => {
   } catch (err) {
     json(res, 400, { error: err.message })
   }
-}).listen(PORT, () => {
+}).listen(PORT, async () => {
   console.log(`Web interface on http://localhost:${PORT}  (RPC: ${RPC_URL})`)
+  try {
+    await checkEndpoint()
+  } catch (err) {
+    console.warn(`\nWarning: ${err.message}`)
+  }
 })

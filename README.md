@@ -31,10 +31,27 @@ RPC_URL=https://api.devnet.solana.com npm run cli
 solana-test-validator --rpc-port 8899 --reset
 ```
 
-`--reset` starts from a clean ledger. If 8899 is already in use the validator
-hangs on `Initializing...` instead of reporting the conflict — check with
-`lsof -nP -iTCP:8899 -sTCP:LISTEN` and use `--rpc-port 8999` (and the matching
-`RPC_URL`) if something holds it.
+`--reset` starts from a clean ledger.
+
+**If port 8899 is already taken**, two things go wrong at once and neither says
+so plainly: the validator hangs on `Initializing...` rather than reporting the
+conflict, and this app talks to whatever *is* on the port. Requests then fail
+with that process's error instead of a Solana one — a 404, an HTML page, or
+similar. Both the CLI and the web page check the endpoint on startup and warn
+when it isn't a Solana RPC, but the fix is to find the conflict:
+
+```bash
+lsof -nP -iTCP:8899 -sTCP:LISTEN
+```
+
+Then either stop that process, or move both the validator and `RPC_URL` to a
+free port:
+
+```bash
+solana-test-validator --rpc-port 8999 --reset
+# .env
+RPC_URL=http://127.0.0.1:8999
+```
 
 ## Usage
 

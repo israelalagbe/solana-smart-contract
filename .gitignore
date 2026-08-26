@@ -1,0 +1,29 @@
+# --- Secrets: never commit a keypair -------------------------------------
+# solana-keygen writes private keys as plaintext JSON byte arrays.
+account-*.json
+*-keypair.json
+id.json
+wallet.json
+
+# --- Local validator state ------------------------------------------------
+# solana-test-validator writes its ledger here; it reaches multiple GB and
+# contains the validator/faucet keypairs.
+test-ledger/
+.surfpool/
+
+# --- Anchor / Rust build output -------------------------------------------
+target/
+.anchor/
+**/*.rs.bk
+Cargo.lock
+
+# --- Node / TypeScript tests ----------------------------------------------
+node_modules/
+dist/
+.yarn/
+yarn-error.log
+
+# --- Editors / OS ---------------------------------------------------------
+.DS_Store
+.idea/
+.vscode/

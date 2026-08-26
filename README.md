@@ -5,6 +5,39 @@ CLI or a small web page. Built on [`@solana/web3.js`](https://solana-labs.github
 
 ![The web interface: action buttons, an open Create account panel, and the accounts table with an expanded transaction history](docs/screenshot.png)
 
+## Installation
+
+| Tool | Version | Needed for |
+|---|---|---|
+| Node.js | 20.12+ | running the CLI and web server |
+| Solana CLI | 2.0+ | `solana-test-validator` only — not needed against devnet |
+
+Node 20.12 is the floor because `src/config.js` reads `.env` with
+`process.loadEnvFile()`, which landed in 20.12 and 21.7. That keeps the project
+free of a dotenv dependency.
+
+```bash
+# Node.js — via nvm, or from nodejs.org
+nvm install 20
+
+# Solana CLI — skip if you only ever point RPC_URL at devnet
+sh -c "$(curl -sSfL https://release.anza.xyz/stable/install)"
+```
+
+The Solana installer appends its bin directory to `PATH` in your shell profile,
+which only takes effect in a new shell. Export it for the current one if needed:
+
+```bash
+export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+```
+
+Verify:
+
+```bash
+node --version              # v20.12.0 or newer
+solana --version            # only if you installed it
+```
+
 ## Setup
 
 ```bash

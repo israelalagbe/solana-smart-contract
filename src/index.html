@@ -1,35 +1,166 @@
 <!doctype html>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Solana accounts</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font: 15px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 3rem auto; padding: 0 1rem; }
-  h1 { font-size: 1.3rem; margin-bottom: .2rem; }
-  .rpc { color: #888; font-size: .85rem; margin-bottom: 2rem; }
-  table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
-  th, td { text-align: left; padding: .5rem .4rem; border-bottom: 1px solid #8883; }
-  td.addr { font-family: ui-monospace, monospace; font-size: .8rem; }
+  :root {
+    color-scheme: light dark;
+    --line: #8883;
+    --muted: #888;
+    --accent: #6b8afd;
+  }
+  * { box-sizing: border-box; }
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 48rem; margin: 3rem auto; padding: 0 1.25rem; }
+
+  h1 { font-size: 1.35rem; margin: 0 0 .15rem; }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 2.5rem 0 .6rem; font-weight: 600; }
+  .rpc { color: var(--muted); font-size: .85rem; margin-bottom: 2rem; }
+  .rpc.bad { color: #e5534b; }
+
+  /* --- action buttons --- */
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .actions button {
+    font: inherit; padding: .5rem .9rem; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: transparent; color: inherit;
+  }
+  .actions button:hover { border-color: var(--muted); }
+  .actions button[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+
+  /* --- panels: only one open at a time --- */
+  .panel { margin-top: 1rem; padding: 1.1rem; border: 1px solid var(--line); border-radius: 8px; }
+  .panel[hidden] { display: none; }
+  .panel h3 { margin: 0 0 .9rem; font-size: .95rem; }
+  .field { margin-bottom: .8rem; }
+  .field label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: .25rem; }
+  input {
+    font: inherit; width: 100%; padding: .45rem .6rem;
+    border: 1px solid var(--line); border-radius: 5px;
+    background: transparent; color: inherit;
+  }
+  input:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+  .resolved {
+    font-family: ui-monospace, monospace; font-size: .78rem; color: var(--muted);
+    margin-top: .3rem; min-height: 1.2em; word-break: break-all;
+  }
+  .resolved.found { color: var(--accent); }
+  .submit {
+    font: inherit; padding: .5rem 1.1rem; cursor: pointer; margin-top: .3rem;
+    border: 1px solid var(--accent); border-radius: 6px;
+    background: var(--accent); color: #fff;
+  }
+  .submit:disabled { opacity: .5; cursor: default; }
+
+  #log {
+    font-family: ui-monospace, monospace; font-size: .78rem; white-space: pre-wrap;
+    word-break: break-all; color: var(--muted); margin-top: 1rem; min-height: 1.2em;
+  }
+  #log.bad { color: #e5534b; }
+
+  /* --- accounts table --- */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
+  th, td { padding: .55rem .4rem; border-bottom: 1px solid var(--line); }
+  td.addr { font-family: ui-monospace, monospace; font-size: .78rem; word-break: break-all; }
   td.bal { text-align: right; white-space: nowrap; }
-  form { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .8rem; }
-  input, button { font: inherit; padding: .4rem .6rem; border: 1px solid #8886; border-radius: 4px; background: transparent; color: inherit; }
-  input { flex: 1; min-width: 6rem; }
-  button { cursor: pointer; }
-  #log { font-family: ui-monospace, monospace; font-size: .8rem; white-space: pre-wrap; word-break: break-all; color: #888; }
+  td.empty { color: var(--muted); }
 </style>
 
 <h1>Solana accounts</h1>
 <div class="rpc" id="rpc">{{RPC_URL}}</div>
 
-<table><tbody id="rows"></tbody></table>
+<div class="actions">
+  <button data-panel="create"   aria-expanded="false">Create account</button>
+  <button data-panel="deposit"  aria-expanded="false">Deposit</button>
+  <button data-panel="transfer" aria-expanded="false">Send</button>
+  <button data-panel="lookup"   aria-expanded="false">Check address</button>
+</div>
 
-<form id="create"><input name="name" placeholder="new account name" required><button>Create</button></form>
-<form id="deposit"><input name="name" placeholder="account" required><input name="amount" placeholder="SOL" required><button>Deposit</button></form>
-<form id="transfer"><input name="from" placeholder="from" required><input name="to" placeholder="to address" required><input name="amount" placeholder="SOL" required><button>Transfer</button></form>
+<!-- Shared source for every account-name autocomplete on the page. -->
+<datalist id="account-names"></datalist>
+
+<section class="panel" id="panel-create" hidden>
+  <h3>Create account</h3>
+  <form data-action="create">
+    <div class="field">
+      <label for="create-name">Account name</label>
+      <input id="create-name" name="name" placeholder="alice" required autocomplete="off">
+    </div>
+    <button class="submit">Create</button>
+  </form>
+</section>
+
+<section class="panel" id="panel-deposit" hidden>
+  <h3>Deposit</h3>
+  <form data-action="deposit">
+    <div class="field">
+      <label for="deposit-name">Account</label>
+      <input id="deposit-name" name="name" list="account-names" data-resolve="deposit-addr"
+             placeholder="start typing a name" required autocomplete="off">
+      <div class="resolved" id="deposit-addr"></div>
+    </div>
+    <div class="field">
+      <label for="deposit-amount">Amount (SOL)</label>
+      <input id="deposit-amount" name="amount" type="number" step="any" min="0" placeholder="1" required>
+    </div>
+    <button class="submit">Request airdrop</button>
+  </form>
+</section>
+
+<section class="panel" id="panel-transfer" hidden>
+  <h3>Send SOL</h3>
+  <form data-action="transfer">
+    <div class="field">
+      <label for="transfer-from">From account</label>
+      <input id="transfer-from" name="from" list="account-names" data-resolve="transfer-from-addr"
+             placeholder="start typing a name" required autocomplete="off">
+      <div class="resolved" id="transfer-from-addr"></div>
+    </div>
+    <div class="field">
+      <label for="transfer-to">To — an account name or any address</label>
+      <input id="transfer-to" name="to" list="account-names" data-resolve="transfer-to-addr"
+             placeholder="name or address" required autocomplete="off">
+      <div class="resolved" id="transfer-to-addr"></div>
+    </div>
+    <div class="field">
+      <label for="transfer-amount">Amount (SOL)</label>
+      <input id="transfer-amount" name="amount" type="number" step="any" min="0" placeholder="0.5" required>
+    </div>
+    <button class="submit">Send</button>
+  </form>
+</section>
+
+<section class="panel" id="panel-lookup" hidden>
+  <h3>Check address</h3>
+  <form data-action="balance">
+    <div class="field">
+      <label for="lookup-address">Account name or address</label>
+      <input id="lookup-address" name="address" list="account-names" data-resolve="lookup-addr"
+             placeholder="name or address" required autocomplete="off">
+      <div class="resolved" id="lookup-addr"></div>
+    </div>
+    <button class="submit">Check balance</button>
+  </form>
+</section>
 
 <div id="log"></div>
 
+<h2>Accounts</h2>
+<table>
+  <thead><tr><th>Name</th><th>Address</th><th class="bal">Balance</th></tr></thead>
+  <tbody id="rows"><tr><td colspan="3" class="empty">Loading…</td></tr></tbody>
+</table>
+
 <script>
-  const log = (msg) => { document.getElementById('log').textContent = msg }
+  let accounts = []
+
+  const $ = (id) => document.getElementById(id)
+
+  const say = (msg, bad = false) => {
+    const log = $('log')
+    log.textContent = msg
+    log.classList.toggle('bad', bad)
+  }
 
   const call = async (path, body) => {
     const res = await fetch('/api/' + path, { method: 'POST', body: JSON.stringify(body) })
@@ -38,36 +169,115 @@
     return data
   }
 
-  async function refresh () {
-    const accounts = await call('accounts', {})
-    document.getElementById('rows').innerHTML = accounts.length
-      ? accounts.map(a => `<tr><td>${a.name}</td><td class="addr">${a.address}</td><td class="bal">${a.balance === null ? '—' : a.balance + ' SOL'}</td></tr>`).join('')
-      : '<tr><td colspan="3">No accounts yet.</td></tr>'
-  }
+  /* --- one panel open at a time ------------------------------------------ */
 
-  for (const id of ['create', 'deposit', 'transfer']) {
-    document.getElementById(id).onsubmit = async (e) => {
-      e.preventDefault()
-      log(id + '...')
-      try {
-        const body = Object.fromEntries(new FormData(e.target))
-        const result = await call(id, body)
-        log(Object.entries(result).map(([k, v]) => k + ': ' + v).join('\n'))
-        e.target.reset()
-        await refresh()
-      } catch (err) { log('Error: ' + err.message) }
+  document.querySelectorAll('.actions button').forEach((button) => {
+    button.onclick = () => {
+      const target = button.dataset.panel
+      const opening = button.getAttribute('aria-expanded') === 'false'
+
+      document.querySelectorAll('.actions button').forEach((b) => b.setAttribute('aria-expanded', 'false'))
+      document.querySelectorAll('.panel').forEach((p) => { p.hidden = true })
+      say('')
+
+      if (opening) {
+        button.setAttribute('aria-expanded', 'true')
+        const panel = $('panel-' + target)
+        panel.hidden = false
+        panel.querySelector('input')?.focus()
+      }
     }
+  })
+
+  /* --- autocomplete: name -> address ------------------------------------- */
+
+  // Inputs marked data-resolve accept an account name or a raw address. Typing
+  // a known name shows the address it resolves to; anything else is passed
+  // through untouched, so an address pasted straight in still works.
+  const resolveAddress = (value) => accounts.find((a) => a.name === value.trim())?.address ?? null
+
+  document.querySelectorAll('input[data-resolve]').forEach((input) => {
+    input.addEventListener('input', () => {
+      const out = $(input.dataset.resolve)
+      const address = resolveAddress(input.value)
+      const raw = input.value.trim()
+
+      if (address) {
+        out.textContent = address
+        out.classList.add('found')
+      } else {
+        out.classList.remove('found')
+        out.textContent = raw.length >= 32 ? 'Using this as a raw address' : ''
+      }
+    })
+  })
+
+  /* --- form submission ---------------------------------------------------- */
+
+  document.querySelectorAll('form[data-action]').forEach((form) => {
+    form.onsubmit = async (event) => {
+      event.preventDefault()
+      const action = form.dataset.action
+      const button = form.querySelector('.submit')
+      const body = Object.fromEntries(new FormData(form))
+
+      // Send addresses, not names — the API only understands addresses for
+      // transfer destinations and balance lookups.
+      for (const key of ['to', 'address']) {
+        if (body[key]) body[key] = resolveAddress(body[key]) ?? body[key].trim()
+      }
+
+      button.disabled = true
+      say(action === 'deposit' ? 'Requesting airdrop…' : 'Working…')
+
+      try {
+        const result = await call(action, body)
+        say(Object.entries(result).map(([k, v]) => `${k}: ${v}`).join('\n'))
+        form.reset()
+        form.querySelectorAll('.resolved').forEach((el) => {
+          el.textContent = ''
+          el.classList.remove('found')
+        })
+        await refresh()
+      } catch (err) {
+        say(err.message, true)
+      } finally {
+        button.disabled = false
+      }
+    }
+  })
+
+  /* --- accounts table ----------------------------------------------------- */
+
+  async function refresh () {
+    accounts = await call('accounts', {})
+
+    $('account-names').innerHTML = accounts
+      .map((a) => `<option value="${a.name}">${a.address}</option>`).join('')
+
+    $('rows').innerHTML = accounts.length
+      ? accounts.map((a) => `
+          <tr>
+            <td>${a.name}</td>
+            <td class="addr">${a.address}</td>
+            <td class="bal">${a.balance === null ? '—' : a.balance + ' SOL'}</td>
+          </tr>`).join('')
+      : '<tr><td colspan="3" class="empty">No accounts yet — start with Create account.</td></tr>'
   }
 
   async function checkRpc () {
     try {
       await call('health', {})
     } catch (err) {
-      document.getElementById('rpc').textContent = '{{RPC_URL}} — ' + err.message
-      document.getElementById('rpc').style.color = '#e55'
+      const rpc = $('rpc')
+      rpc.textContent = '{{RPC_URL}} — ' + err.message
+      rpc.classList.add('bad')
     }
   }
 
-  refresh()
+  refresh().catch((err) => {
+    $('rows').innerHTML = '<tr><td colspan="3" class="empty">Could not load accounts.</td></tr>'
+    say(err.message, true)
+  })
   checkRpc()
 </script>

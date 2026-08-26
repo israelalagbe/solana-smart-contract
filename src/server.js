@@ -26,6 +26,9 @@ const api = {
   async create ({ name }) {
     return { address: createAccount(name).publicKey.toBase58() }
   },
+  async balance ({ address }) {
+    return { address, balance: await getBalance(address) }
+  },
   async deposit ({ name, amount }) {
     return { signature: await deposit(name, amount) }
   },
@@ -42,7 +45,7 @@ const json = (res, code, body) => {
 createServer(async (req, res) => {
   if (req.url === '/') {
     res.writeHead(200, { 'Content-Type': 'text/html' })
-    return res.end(page.replace('{{RPC_URL}}', RPC_URL))
+    return res.end(page.replaceAll('{{RPC_URL}}', RPC_URL))
   }
 
   if (!req.url.startsWith('/api/')) return json(res, 404, { error: 'Not found' })
